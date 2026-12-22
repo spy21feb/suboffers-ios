@@ -1,0 +1,708 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: offers
+    description: Offer discovery and claims
+  - name: account
+    description: Visitor accounts and rewards
+  - name: business
+    description: Business management
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /v1/cities:
+    get:
+      operationId: getCities
+      tags: [offers]
+      summary: List available cities
+      responses:
+        "200":
+          description: Available cities
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+  /v1/categories:
+    get:
+      operationId: getCategories
+      tags: [offers]
+      summary: List offer categories
+      responses:
+        "200":
+          description: Offer categories
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+  /v1/tags:
+    get:
+      operationId: getTags
+      tags: [offers]
+      summary: List offer tags
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: city_id
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Offer tags
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+  /v1/hero:
+    get:
+      operationId: getHeroSlides
+      tags: [offers]
+      summary: List homepage hero slides
+      parameters:
+        - name: city_id
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Homepage hero slides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+  /v1/featured:
+    get:
+      operationId: getFeaturedOffers
+      tags: [offers]
+      summary: List featured offers
+      parameters:
+        - name: city_id
+          in: query
+          schema:
+            type: integer
+        - name: tag_id
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Featured offers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+  /v1/listings:
+    get:
+      operationId: getListings
+      tags: [offers]
+      summary: Search active offers
+      parameters:
+        - name: city_id
+          in: query
+          schema:
+            type: integer
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: tag_id
+          in: query
+          schema:
+            type: integer
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Matching offers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+  /v1/listings/{id}:
+    get:
+      operationId: getListing
+      tags: [offers]
+      summary: Get an offer
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Offer details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+  /v1/listings/{id}/claim:
+    post:
+      operationId: claimListing
+      tags: [offers]
+      summary: Claim an offer
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Claim created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+  /v1/listings/{id}/like:
+    post:
+      operationId: likeListing
+      tags: [offers]
+      summary: Like an offer
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Like recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+  /v1/listings/{id}/share:
+    post:
+      operationId: shareListing
+      tags: [offers]
+      summary: Record an offer share
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: Share recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+  /v1/my-claims:
+    get:
+      operationId: getMyClaims
+      tags: [account]
+      summary: List the current visitor's claims
+      responses:
+        "200":
+          description: Visitor claims
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+  /v1/my-rewards:
+    get:
+      operationId: getMyRewards
+      tags: [account]
+      summary: Get reward balance and activity
+      responses:
+        "200":
+          description: Reward account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+  /v1/my-rewards/redeem:
+    post:
+      operationId: redeemReward
+      tags: [account]
+      summary: Redeem rewards against an offer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                listing_id:
+                  type: integer
+              required: [listing_id]
+      responses:
+        "200":
+          description: Reward redemption
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+  /v1/me:
+    get:
+      operationId: getMe
+      tags: [account]
+      summary: Get the signed-in profile
+      responses:
+        "200":
+          description: Current profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+  /v1/auth/login:
+    post:
+      operationId: login
+      tags: [account]
+      summary: Sign in with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                device_label:
+                  type: string
+              required: [email, password]
+      responses:
+        "200":
+          description: Login result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+  /v1/auth/google-session:
+    post:
+      operationId: exchangeGoogleSession
+      tags: [account]
+      summary: Exchange a Google OAuth code for a SubOffers session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+                  pattern: "^[a-f0-9]{64}$"
+              required: [code]
+      responses:
+        "200":
+          description: Google sign-in session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+  /v1/auth/register:
+    post:
+      operationId: registerVisitor
+      tags: [account]
+      summary: Create a visitor account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                display_name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                phone:
+                  type: string
+                password:
+                  type: string
+                device_label:
+                  type: string
+              required: [display_name, email, phone, password]
+      responses:
+        "200":
+          description: Registration result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+  /v1/auth/logout:
+    post:
+      operationId: logout
+      tags: [account]
+      summary: Sign out
+      responses:
+        "200":
+          description: Signed out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+  /v1/me/profile:
+    post:
+      operationId: updateProfile
+      tags: [account]
+      summary: Update visitor profile details
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+  /v1/business/dashboard:
+    get:
+      operationId: getBusinessDashboard
+      tags: [business]
+      summary: Get business dashboard and listings
+      responses:
+        "200":
+          description: Business workspace summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+  /v1/business/listings:
+    post:
+      operationId: createBusinessListing
+      tags: [business]
+      summary: Create a business offer
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/BusinessListingInput"
+      responses:
+        "200":
+          description: Created business listing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+  /v1/business/listings/{id}:
+    get:
+      operationId: getBusinessListing
+      tags: [business]
+      summary: Get a business offer for editing
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Business listing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+    post:
+      operationId: updateBusinessListing
+      tags: [business]
+      summary: Update a business offer
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/BusinessListingInput"
+      responses:
+        "200":
+          description: Updated business listing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+    delete:
+      operationId: deleteBusinessListing
+      tags: [business]
+      summary: Delete a business offer
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Listing deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+  /v1/business/profile:
+    get:
+      operationId: getBusinessProfile
+      tags: [business]
+      summary: Get business profile
+      responses:
+        "200":
+          description: Business profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+    post:
+      operationId: updateBusinessProfile
+      tags: [business]
+      summary: Update business profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: Updated business profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+  /v1/business/plans:
+    get:
+      operationId: getBusinessPlans
+      tags: [business]
+      summary: List business plan options
+      responses:
+        "200":
+          description: Business plans
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+    post:
+      operationId: requestBusinessPlan
+      tags: [business]
+      summary: Request a business plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                plan_key:
+                  type: string
+              required: [plan_key]
+      responses:
+        "200":
+          description: Plan request result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+  /v1/business/coupons:
+    get:
+      operationId: getBusinessCoupons
+      tags: [business]
+      summary: List business claims and redemptions
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Business claims
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+  /v1/business/verify:
+    get:
+      operationId: getBusinessClaim
+      tags: [business]
+      summary: Look up a claim code
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Claim lookup result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+    post:
+      operationId: verifyBusinessClaim
+      tags: [business]
+      summary: Confirm claim redemption
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                claim_id:
+                  type: integer
+              required: [claim_id]
+      responses:
+        "200":
+          description: Claim redemption result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+  /v1/business/notifications:
+    get:
+      operationId: getBusinessNotifications
+      tags: [business]
+      summary: List scheduled business notifications
+      responses:
+        "200":
+          description: Business notifications
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+    post:
+      operationId: createBusinessNotification
+      tags: [business]
+      summary: Request a scheduled business notification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: Notification request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+  /v1/business/notifications/{id}:
+    delete:
+      operationId: cancelBusinessNotification
+      tags: [business]
+      summary: Cancel a pending notification
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Notification cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+  /v1/premium/status:
+    get:
+      operationId: getPremiumStatus
+      tags: [account]
+      summary: Get visitor premium status
+      responses:
+        "200":
+          description: Premium membership status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+  /v1/premium/request:
+    post:
+      operationId: requestPremium
+      tags: [account]
+      summary: Request premium membership
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: Premium request result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiEnvelope"
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    ApiEnvelope:
+      type: object
+      properties:
+        data:
+          type: object
+          additionalProperties: true
+        error:
+          type: object
+          nullable: true
+          additionalProperties: true
+      required: [data, error]
+    BusinessListingInput:
+      type: object
+      properties:
+        title:
+          type: string
+        category:
+          type: string
+        city_id:
+          type: integer
+        address:
+          type: string
+        description:
+          type: string
+        tags_csv:
+          type: string
+        start_date:
+          type: string
+        end_date:
+          type: string
+        like_value:
+          type: number
+        image:
+          type: string
+          format: binary
+      required: [title, category, city_id, address, description, start_date, end_date]
+
