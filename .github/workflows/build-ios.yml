@@ -1,0 +1,56 @@
+name: Build iOS IPA
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      EXPO_PUBLIC_API_BASE_URL: https://offer.saintsys.com
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Prepare project for macOS
+        run: |
+          # The workspace file blocks macOS binaries (set up for Linux only)
+          sed -i '' '/darwin/d' pnpm-workspace.yaml
+          echo "node-linker=hoisted" >> .npmrc
+          node -e 'const f="artifacts/mobile/app.json";const fs=require("fs");const j=JSON.parse(fs.readFileSync(f));j.expo.ios.bundleIdentifier="com.saintsys.suboffers";fs.writeFileSync(f,JSON.stringify(j,null,2))'
+
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Generate Xcode project
+        working-directory: artifacts/mobile
+        run: npx expo prebuild --platform ios
+
+      - name: Build unsigned app
+        working-directory: artifacts/mobile/ios
+        run: |
+          WS=$(ls -d *.xcworkspace | head -1)
+          xcodebuild -workspace "$WS" -scheme "${WS%.xcworkspace}" \
+            -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+
+      - name: Package IPA
+        working-directory: artifacts/mobile/ios
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/*.app Payload/
+          zip -qry "$GITHUB_WORKSPACE/SubOffers.ipa" Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SubOffers-ipa
+          path: SubOffers.ipa
